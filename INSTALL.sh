@@ -142,7 +142,7 @@ if [ ! -d "NewEra" ];
 then
     echo ""
     echo "Downloading NewEra data"
-    curl "https://drive.usercontent.google.com/download?id=1thSNgXtFzvkq4K4SMPtWIZHXcUmQGdLY&confirm=xxx" -o PHOENIX.tar.gz
+    curl "https://drive.usercontent.google.com/download?id=1thSNgXtFzvkq4K4SMPtWIZHXcUmQGdLY&confirm=xxx" -o NewEra.tar.gz
     echo "Extracting NewEra data..."
     tar -xf NewEra.tar.gz
     rm NewEra.tar.gz
