@@ -15,7 +15,7 @@ echo "║ ░░░░░░░▒▒▒▒▒▒▒▓▓▓▓▓▓▓██�
 echo "╚══════════════════════════════════════════════════════════════════════════════╝"
 
 
-if [ $ARGC -ne 4 ];
+if [[ $ARGC -ne 3 && $ARGC -ne 4 ]];
 then
     echo """
 
@@ -33,7 +33,7 @@ USAGE:
     - [Initial Metallicity]: A \"starting guess\" for the code.
       If you have absolutely no idea, a value of 0 will work fine enough
  
-    - [Instrument]: This dictates which solar abundance corrections are used.
+    - [Instrument]: (Optional) Dictates the solar abundance corrections used.
       Valid choices are ESPADONS, ESPRESSO, FEROS, HIRES, KPF, NEID, PEPSI.
    
 """
@@ -44,7 +44,7 @@ else
     inst=$4
     
     # Check if user-input instrument choice is valid
-    if [[ !(${inst^^} =~ ((^ESPADONS$)|(^ESPRESSO$)|(^FEROS$)|(^HIRES$)|(^KPF$)|(^PEPSI$)|(^NEID$))) ]];
+    if [[ $ARGC -eq 4 && !(${inst^^} =~ ((^ESPADONS$)|(^ESPRESSO$)|(^FEROS$)|(^HIRES$)|(^KPF$)|(^PEPSI$)|(^NEID$))) ]];
     then
         echo No line-by-line solar abundances from ${inst}. Metal Pipe cannot run.
         exit 1;
@@ -107,8 +107,10 @@ else
     done
 
     # Run line by line solar abundance correction script
+    if [[ $ARGC -eq 4 ]];
+    then    
     python lineByLineSolarCorrections.py ${workDir} ${inst}
-
+    fi;
     # Make some diagnostic plots of the line fits we just ran
     python plotSomeLines.py ${workDir}
 fi;
