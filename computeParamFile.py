@@ -7,7 +7,7 @@ from mpplib.newIsoLib import *
 def setParams(starName, outputFolder, outputFile, metal = 0, alpha = 0, runNum = 0):
     
     vBroadInit = 4.5
-    elements = np.array([26,20,22,14,12,6,7,8,16,11,13,19,63])
+    elements = np.array([26,20,22,14,12,6,7,8,16,11,13])
     #elements = np.array([26,20,22])
 
 
@@ -201,7 +201,7 @@ def setParams(starName, outputFolder, outputFile, metal = 0, alpha = 0, runNum =
         print("\n" + "*"*30, file = f)
         print("%10s%10i%10i" % ("T_eff", params.teff, params.steff), file = f)
         print("%10s%10.2f%10.2f" % ("log(g)", params.logg, params.slogg), file = f)
-        print("%10s%10.2f%10.2f"%("v_micro", 1.5,0.0), file = f)
+        print("%10s%10.2f%10.2f"%("v_micro", max(0.2, ( (params.teff-5777)/1000 )*0.5 + 1.5    ) ,0.0), file = f)
         print("%10s%10.2f%10.2f"%("v_broad_0", vBroadInit,0.0), file = f)
 
         print("%10s%10.2f%10.2f" % ("[M/H]",params.metal, MonHerror), file = f)

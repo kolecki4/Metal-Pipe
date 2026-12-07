@@ -46,7 +46,7 @@ class stellarParameters:
 def photFromCache(userInputStarName):
     # Sanitize input
 
-    validCacheFiles = ["photometryCache/HD - SIMBADxGaia.csv"]
+    validCacheFiles = ["photometryCache/HD - SIMBADxGaia.csv", "photometryCache/GJ - SIMBADxGaia.csv"]
     columnDtypes = {
         "main_id":           object,
         "hd_id":             object,
@@ -794,7 +794,7 @@ def readAbundances(workDir, paramFile, elements):
 
     for i in elements:
         try:
-            summary = np.genfromtxt(workDir + "%i" % i + "/abundanceSummary.txt", names = ["wav", "[X/H]", "v_broad", "chi2"], ndmin = 2)
+            summary = np.genfromtxt(workDir + "%i" % i + "/abundanceSummary.txt", names = ["wav", "[X/H]", "v_broad", "chi2", "EW"], ndmin = 2,skip_header = 1)
             
             
             if len(summary["wav"]) > 15:

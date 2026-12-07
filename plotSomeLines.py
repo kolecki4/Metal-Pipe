@@ -33,8 +33,8 @@ folders = folders[np.array([len(i) for i in folders]) < 3]
 for folder in folders:
     files = np.sort(os.listdir(dataFolder  + folder))
     try:
-        summary = np.genfromtxt(dataFolder  + folder + "/abundanceSummary.txt", names = ["wav", "XH", "v_broad", "chi2"], ndmin = 1)
-
+        summary = np.genfromtxt(dataFolder  + folder + "/abundanceSummary.txt", names = ["wav", "XH", "v_broad", "chi2","EW"], ndmin = 1, skip_header = 1)
+        summary = np.sort(summary, order = ["wav"])
 
         files = [i for i in files if "000" in i]
 
@@ -77,8 +77,8 @@ for folder in folders:
 #            print(files[i], np.argsort(summary["chi2"])[i])
 
         if len(files) > maxLines:
-            Best = files[np.argsort(summary["chi2"])][0:maxLines]
-            BestAbs = summary["XH"][np.argsort(summary["chi2"])][0:maxLines]
+            Best = files[np.argsort( summary["chi2"])][0:maxLines]
+            BestAbs = summary["XH"][np.argsort( summary["chi2"])][0:maxLines]
 
         else:
             Best = files
@@ -88,13 +88,13 @@ for folder in folders:
 
 
 
-        fig, ax = plt.subplots(nRows, 3, figsize = (plotWidth*nRows*2,plotWidth*nRows*2), layout = "constrained")
-        fig.suptitle(folder, fontsize = 40)
+        fig, ax = plt.subplots(nRows, 3, figsize = (plotWidth*nRows,plotWidth*nRows), layout = "tight")
+        fig.suptitle(folder, fontsize = 36)
         
         for i in range(len(Best)):
                  
             wav, obs, sigma_obs, syn, weight = np.genfromtxt(dataFolder + folder + "/" + Best[i], delimiter=",", skip_header = 1, unpack = True)
-            sigma_syn = (-0.05*np.log(syn))**1
+            sigma_syn = 0.01#(-0.02*np.log(syn))**1
             err = np.sqrt(sigma_syn**2 + sigma_obs**2)
             swav = wav
 
@@ -102,21 +102,21 @@ for folder in folders:
             unweightedChi2 = ((obs-syn)**2) /(err**2)/(len(wav) - 3)
             weightedChi2 = weight * ((obs-syn)**2) /(err**2) /(len(wav) - 3)
 
-            ax[i%nRows][i//nRows].errorbar(wav, obs, yerr = np.abs(sigma_obs), ls = '-', marker = '', color = "#222222", label = "Observed Line", lw = 1)
+            ax[i%nRows][i//nRows].plot(wav, obs , ls = '-', marker = '', color = "#222222", label = "Observed Line", markersize = 1, lw = 1)
             ax[i%nRows][i//nRows].fill_between(wav,obs - sigma_obs,obs + sigma_obs, ls = '-', color = "#222222", alpha = 0.4)
 
-            ax[i%nRows][i//nRows].errorbar(wav,syn, yerr = np.abs(sigma_syn), ls = '-', marker = '.', color = "#dd0000", label = "Best-fit Synthesis", markersize = 2, lw = 1)
+            ax[i%nRows][i//nRows].plot(wav,syn, ls = '-', marker = '.', color = "#dd0000", label = "Best-fit Synthesis", markersize = 1, lw = 1)
             ax[i%nRows][i//nRows].set_title( "[X/H] = %.2f, weighted chi2 = %.2f"% (BestAbs[i], np.sum(weightedChi2)))
             ax[i%nRows][i//nRows].fill_between(wav,syn - sigma_syn,syn + sigma_syn, ls = '-', color = "#dd0000", alpha = 0.2)
 
 
-            ax[i%nRows][i//nRows].legend(fontsize = 18, framealpha = 0, loc = "lower left")
+            ax[i%nRows][i//nRows].legend(fontsize = 12, framealpha = 0, loc = "lower left")
 
             if i%nRows == nRows - 1:
-                ax[i%nRows][i//nRows].set_xlabel("Wavelength (\u212b)")
+                ax[i%nRows][i//nRows].set_xlabel("Wavelength (\u212b)", fontsize = 24)
 
             if i//nRows == 0:
-                ax[i%nRows][i//nRows].set_ylabel("Normalized Flux", fontsize = 32)
+                ax[i%nRows][i//nRows].set_ylabel("Normalized Flux", fontsize = 24)
                 #ax[1][i].set_ylabel(r"$\chi^2_{\nu}$" + " per point", usetex = True, fontsize = 32, fontfamily = "FreeSans")
                 #ax[2][i].set_ylabel("Weight", fontsize = 32)
             
@@ -156,12 +156,24 @@ for folder in folders:
         plt.savefig(dataFolder + folder + "/VBroad Histogram.png")
         plt.close("all")
 
-        plt.figure()
+        plt.figure(layout = "constrained")
         plt.hist(summary["chi2"], bins = np.arange(0.0,5.1, 0.1))
         plt.xlabel(r"Weighted $\chi^2_{\nu}$")
         plt.title("Median Chi^2 = %.3f +/- %.3f" % (np.median(summary["chi2"]),np.std(summary["chi2"])/np.sqrt(len(summary))))
             
         plt.savefig(dataFolder + folder + "/Chi2 Histogram.png")
         plt.close("all")
+
+        plt.figure(layout = "constrained")
+        rew = np.log10((summary["EW"]/1000)/summary["wav"])
+        plt.scatter(rew, summary["XH"], s = 20, c = "#583FBE")
+        x = np.arange(np.min(rew)-0.2, np.max(rew)+0.2,0.01)
+        line = linregress(np.log10((summary["EW"]/1000)/summary["wav"]), summary["XH"])
+        plt.annotate(xy = (0.025,0.95), xycoords = "axes fraction", text = "slope  = %.3f +/- %.3f" % (line.slope, line.stderr), fontsize = 14)
+        plt.plot(x,line.slope*x+line.intercept, color = "#ff7f00")
+        plt.xlabel(r"$log(EW/\lambda)$")            
+        plt.savefig(dataFolder + folder + "/rEW Plot.png")
+        plt.close("all")
+
     except IOError:
         pass
