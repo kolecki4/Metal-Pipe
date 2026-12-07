@@ -32,14 +32,27 @@ On the other hand, if your favorite package manager does not have a GSL package 
 
 **NICHE ISSUE:** Sometimes the install script will fail on compiling the C++ code, complaining about multiple declarations of `isnan` and `isinf` functions. This is an issue as of the latest stable release of GSL (v2.8). To fix it, go to the ...`/include/gsl` directory, open `gsl_math.h`, and change line 22 from `#include <math.h>` to `#include <cmath>`.
 
-### 1.3 Determine how many cores/threads your system has, and how many you want Metal Pipe to have access to
+### 1.3 Python package versions
+
+I am currently having an annoying time trying to manage different versions of python packages.
+
+However, I have a working Metal Pipe install on my machine using the following package versions:
+
+- `numpy==1.26.4`
+- `pandas==2.2.2`
+- `scipy==1.17.1`
+- `astropy==5.0.3`
+- `astroquery==0.4.11`
+
+Set up a python environment with these versions installed or you're on your own
+
+
+### 1.4 Determine how many cores/threads your system has, and how many you want Metal Pipe to have access to
 If you don't know how many threads your CPU has, you can look up the CPU model name online and find the information. Alternatively, try runnning `lscpu | grep "Model name\|CPU(s):\|Thread(s)\|Core(s)\|Socket(s)"` from the command line. This will give you a number of threads, listed as "CPU(s)" and tell you your CPU model name. 
 
 Once you're aware of how many threads you'll be able to utilize, set the maximum number available to Metal Pipe by opening `RunAbundanceOnGoodLines.cpp` in a text editor and change the value of `MAX_THREADS` (on line 18) to be your desired value
 
-### 1.4 Run INSTALL.sh
-
-The install script attempts to find the location of GSL on your system, but you can specify it manually to save time.
+### 1.5 Run INSTALL.sh
 
 - If you installed GSL using apt, you can run INSTALL.sh as is.
 

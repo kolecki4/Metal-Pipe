@@ -20,7 +20,7 @@ std::vector<double> readMOOGlistWavelengths(std::string fileName, std::string el
         if(inLine.find(" " + elementStr + " ") != std::string::npos){
             waveToAdd = std::stod(inLine.substr(0,12));
             
-            if( (wavelengths.size() > 0) && (abs(waveToAdd - wavelengths[wavelengths.size()-1]) > 0.2)){
+            if( (wavelengths.size() > 0) && (abs(waveToAdd - wavelengths[wavelengths.size()-1]) > 0.05)){
                 wavelengths.push_back(waveToAdd);
             }
 

@@ -8,6 +8,8 @@
 #include <fstream>
 #include <vector>
 
+#include <filesystem>
+namespace fs = std::filesystem;
 
 // A stupid data structure that shouldn't exist
 // But it stores abundance data by atomic number and offset from mh+alpha
@@ -225,7 +227,9 @@ class line{
         double synGridChi2();
         double synGridGradientChi2();
 
-
+        // Calculate equivalent width of the synthetic line fit
+        double syntheticEW();      
+        
         // Output best fit abundance to file (TODO: deprecate?)
         void outputBestFitAbundance(std::string fileName, double atmosphereMetallicity);
 
@@ -335,7 +339,7 @@ void line::writeParFile(){
     char tempString[128];
     inFile.open("mpplib/default.par");
     if(inFile.fail()){
-        throw std::runtime_error("sfhsfghsdfghsdfghdfgh");
+        throw std::runtime_error("mpplib/default.par is missing");
     }
     while(fLine.find("abundances") == std::string::npos){
         std::getline(inFile,fLine, '\n');
@@ -382,7 +386,7 @@ void line::writeParFile(){
     sprintf(tempString, "plotpars       1\n%10.2f%10.2f%10.2f%10.2f\n 0 0 0 1.0", lineInfo.centralWavelength - lineInfo.widthOfSynthesis/2 , lineInfo.centralWavelength + lineInfo.widthOfSynthesis/2 , 0.0, 1.3);
     parLines.push_back(tempString);
 
-    sprintf(tempString, " r %.3f %.3f %.3f 0.0 0.0", lineInfo.instBroadFWHM, lineInfo.v_broad,lineInfo.LDCoeff);
+    sprintf(tempString, " r %.3f %.3f %.3f 0 0.0", lineInfo.instBroadFWHM, lineInfo.v_broad,lineInfo.LDCoeff);
     parLines.push_back(tempString);
 
     std::ofstream outFile;
@@ -458,10 +462,14 @@ void line::calculateFitRegions(){
 
     readSynthesizedLine(smoothedOutFile);
     std::vector<double> point;
+    double synFluxMin = 1;
     double minWave=9999999;
     double maxWave=0;
     for(int i = 0; i < synthWaveGrid.size(); i++){
         point = synthWaveGrid.getRow(i);
+        if(point[3] < synFluxMin){
+            synFluxMin = point[3];
+        }        
         if(point[3]< 0.9991){
             if(point[0]<minWave){
                 minWave = point[0];
@@ -475,18 +483,38 @@ void line::calculateFitRegions(){
 
     minWave = 9999999;
     maxWave = 0;
-    for(int i = 0; i < synthWaveGrid.size(); i++){
+//    for(int i = 0; i < synthWaveGrid.size(); i++){
+//        point = synthWaveGrid.getRow(i);
+//        if(point[3]< 1-0.01*(1-synFluxMin)){
+//            if(point[0]<minWave){
+//                minWave = point[0];
+//            }
+//            if(point[0]>maxWave){
+//                maxWave = point[0];
+//            }
+//        }
+//    } 
+
+    for(int i = synthWaveGrid.size()/2; i < synthWaveGrid.size(); i++){
         point = synthWaveGrid.getRow(i);
-        if(point[3]< 0.99){
-            if(point[0]<minWave){
-                minWave = point[0];
-            }
-            if(point[0]>maxWave){
-                maxWave = point[0];
-            }
+        if(point[3]< 1-0.01*(1-synFluxMin)){
+            maxWave = point[0];
+
         }
-    } 
-    rangeToChi2Fit = (maxWave - minWave + 1)*1.1;
+    }
+    for(int i = synthWaveGrid.size()/2; i > -1; i--){
+        point = synthWaveGrid.getRow(i);
+        if(point[3]< 1-0.01*(1-synFluxMin)){
+            minWave = point[0];
+            
+        }
+    }
+
+
+    rangeToChi2Fit = (maxWave - minWave+1);
+    //std::cout << "synFluxMin = " << synFluxMin << " so flux threshold = " << 1-0.01*(1-synFluxMin) << std::endl;
+    //std::cout << "RangeToChi2Fit = " << rangeToChi2Fit << std::endl;
+
     rangesSet = true;
 }
 
@@ -591,7 +619,9 @@ void line::crossCorrelateObs(){
 
     std::vector<double> weights;
     for(int i = 0; i < obsWaveGrid.size(); i++){
-        weights.push_back(pow(std::min(double(i),double(obsWaveGrid.size()-i)),0.5));
+        //weights.push_back(pow(std::min(double(i),double(obsWaveGrid.size()-i)),0.5));
+        if(i> obsWaveGrid.size()/4 && i< 3*obsWaveGrid.size()/4){weights.push_back(1);} 
+        else{weights.push_back(0);}  
     }
 
     double delay = 0;
@@ -599,7 +629,7 @@ void line::crossCorrelateObs(){
     double sum;
     std::vector<double> obsGridWavelengthsShifted = obsWaveGrid.getColumn("wavelength");
     std::vector<double> point;
-    for(double i = -.9; i < .9; i+=0.0005){
+    for(double i = -.1; i < .1; i+=0.0005){
         sum = 0;
 
 
@@ -781,7 +811,7 @@ double line::synGridChi2(){
     std::vector<double> point;
     for(int i = 0; i < synthWaveGrid.size(); i++){
         point = synthWaveGrid.getRow(i);
-        synerr = pow(-0.05*log(point[3]), 1);
+        synerr = 0.01;//pow(-0.02*log(point[3]), 1);
         err = pow(pow(point[2],2) + pow(synerr,2),0.5);
         chi2 += ( ( pow(point[1] - point[3],2)/pow(err,2) )*point[4] ) / (synthWaveGrid.size() - 3);
     }
@@ -818,7 +848,17 @@ double line::synGridGradientChi2(){
 }
 
 
+double line::syntheticEW(){
 
+    double EW = 0;
+    std::vector<double> synFlux = synthWaveGrid.getColumn("synthedFlux");
+    std::vector<double> wavelength = synthWaveGrid.getColumn("wavelength");
+    
+    for(size_t i = 0; i < synFlux.size()-1; i++){
+        EW += (1 - synFlux[i])*(wavelength[i+1] - wavelength[i]);
+    }
+    return EW;
+}
 
 
 
@@ -844,20 +884,21 @@ void line::outputBestFitAbundance(std::string fileName, double atmosphereMetalli
             -5.00,-0.54,-5.00,-5.00,-5.00
     };
 
-
-    outFile.open(fileName, std::ios_base::app);
-    if(!outFile){
-        outFile.close();
+    
+    if(!fs::exists(fileName)){
         outFile.open(fileName);
+        outFile << std::setw(10) << "lambda" << std::setw(10) << "log_eps" << std::setw(10) << "v_broad" << std::setw(10) << "chi2" << std::setw(10) << "EWmA" << "\n";
     }
+    else{
+    outFile.open(fileName, std::ios_base::app);
+    }
+    outFile << std::fixed << std::setprecision(3) << std::setw(10) << wavelength;
 
-    //wavelength = ;
-    outFile << std::setprecision(10);
-    outFile << wavelength << " ";
-    outFile << lineInfo.abundanceOffsets.getElement(lineInfo.species, "num").offset + atmosphereMetallicity + solar[lineInfo.species] << " ";
-    outFile << lineInfo.v_broad << " ";
-    outFile << synGridChi2() << "\n";
-
+    //outFile << std::setw(10);
+    outFile << std::fixed << std::setw(10) << std::setprecision(3) << lineInfo.abundanceOffsets.getElement(lineInfo.species, "num").offset + atmosphereMetallicity + solar[lineInfo.species];
+    outFile << std::fixed << std::setprecision(3) << std::setw(10) << lineInfo.v_broad;
+    outFile << std::fixed << std::setw(10) << std::setprecision(3)<< synGridChi2();
+    outFile << std::fixed << std::setw(10) << std::setprecision(3)<< syntheticEW()*1000 << "\n";
 
     outFile.close();
 }

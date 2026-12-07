@@ -16,7 +16,7 @@ namespace fs = std::filesystem;
 
 // Max number of threads available to Metal Pipe
 // (No performance benefit for MAX_THREADS > # of threads on your CPU)
-const int MAX_THREADS = 10;
+const int MAX_THREADS = 12;
 
 
 

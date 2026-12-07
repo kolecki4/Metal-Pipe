@@ -4,7 +4,7 @@
 #include <string>
 #include <sstream>
 #include "line.h"
-#include "atmInterp4D.h"
+//#include "atmInterp4D.h"
 namespace fs = std::filesystem;
 
 class atmosphere{
@@ -73,6 +73,7 @@ class atmosphere{
     private:
         // These are all helper function for the interpolation
         std::string buildAtmoFileName(double T, double G, double M, double A);
+        std::string buildNewEraFileName(double T, double G, double M, double A);
         std::vector< std::vector<double> > readAtmoFile(double T, double G, double M, double A);
         std::vector<double> getColOf2DVector(std::vector<std::vector<double>> &vector, int colNum);
         double interpPointOn3DGrid(double x, double y, double z, std::vector<std::vector<std::vector<double> > > &grid);
@@ -140,12 +141,53 @@ std::string atmosphere::buildAtmoFileName(double T, double G, double M, double A
     return filename.str();
 }
 
+std::string atmosphere::buildNewEraFileName(double T, double G, double M, double A){
+    if(M > 0){
+        A = 0;
+    }
+
+    std::stringstream filename;
+    filename << "NewEra/atm/";
+
+    if(M > 0){filename << "+";}
+    else if (M == 0){filename << "-";}
+    filename  << std::fixed << std::setprecision(1)<< M;
+
+    filename << "/alpha";
+    if(A > 0){filename << "+";}
+    else if (A == 0){filename << "-";}
+    filename  << std::fixed << std::setprecision(1)<< A;
+
+
+    filename << "/lte";
+    filename << std::setfill('0') << std::setw(5) << (int(T));
+
+    if(G >= 0){filename << "-";}
+    else{filename << "+";}
+    filename << std::fixed << std::setprecision(2) << G;
+
+    if(M > 0){filename << "+";}
+    else if (M == 0){filename << "-";}
+    filename  << std::fixed << std::setprecision(1)<< M;
+
+    if(A != 0){
+        filename << ".alpha=";
+        if(A > 0){filename << "+";}
+        filename  << std::fixed << std::setprecision(1)<< A;
+
+    }
+
+    filename << ".PHOENIX-NewEra-ACES-COND-2023.txt";
+
+    return filename.str();
+}
+
 std::vector<std::vector<double>> atmosphere::readAtmoFile(double T, double G, double M, double A){
     std::vector<std::vector<double> > atmosphere;
     std::ifstream inFile;
     std::string fLine;
     std::vector<double> buffer;
-    inFile.open(buildAtmoFileName(T,G,M,A));
+    inFile.open(buildNewEraFileName(T,G,M,A));
     if(!inFile.fail()){
         while(!inFile.eof()){
             std::getline(inFile, fLine, '\n');
@@ -162,7 +204,7 @@ std::vector<std::vector<double>> atmosphere::readAtmoFile(double T, double G, do
     }
 
     else{
-        throw std::runtime_error( "Model atmosphere file " + buildAtmoFileName(T,G,M,A) + " not found");
+        throw std::runtime_error( "Model atmosphere file " + buildNewEraFileName(T,G,M,A) + " not found");
     }
 
     return atmosphere;

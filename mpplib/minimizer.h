@@ -87,7 +87,7 @@ std::vector<double> chi2MinByAbundance(line &lineToFit){
     double offset = gsl_vector_get(s->x,0);
     double  vsini = gsl_vector_get(s->x,1);
     double  chisq = s->fval;
-    printf("%.3f: [X/Fe] = %6.3f; v_broad = %5.3f km/s\n", lineToFit.lineInfo.centralWavelength,offset, vsini);
+    printf("%.3f: [X/Fe] = %6.3f; v_broad = %5.3f km/s; chi^2 = %5.3f\n", lineToFit.lineInfo.centralWavelength,offset, vsini, chisq);
 
     gsl_multimin_fminimizer_free(s);
     gsl_vector_free(x);

@@ -138,6 +138,17 @@ then
     rm PHOENIX.tar.gz
 fi;
 
+if [ ! -d "NewEra" ];
+then
+    echo ""
+    echo "Downloading NewEra data"
+    curl "https://drive.usercontent.google.com/download?id=1thSNgXtFzvkq4K4SMPtWIZHXcUmQGdLY&confirm=xxx" -o PHOENIX.tar.gz
+    echo "Extracting NewEra data..."
+    tar -xf NewEra.tar.gz
+    rm NewEra.tar.gz
+fi;
+
+
 if [ ! -d "photometryCache" ];
 then
     mkdir photometryCache
@@ -145,11 +156,11 @@ fi;
 if [ ! -f "photometryCache/HD - SIMBADxGaia.csv" ];
 then
     echo ""
-    echo "Downloading photometry cache for all HD stars"
-    curl "https://drive.usercontent.google.com/download?id=1Vg65ggTl1zNstwRclvHFIuCTao-l46fE&confirm=xxx" -o "photometryCache/HD - SIMBADxGaia.csv.tar.gz"
+    echo "Downloading available photometry cache"
+    curl "https://drive.usercontent.google.com/download?id=1ak8bX1rQWCLusDl5qQWd4aUbdcYlaeP8&confirm=xxx" -o "photometryCache.tar.gz"
     echo "Extracting photometry cache..."
-    tar -xf "photometryCache/HD - SIMBADxGaia.csv.tar.gz" -C photometryCache
-    rm "photometryCache/HD - SIMBADxGaia.csv.tar.gz"
+    tar -xf "photometryCache.tar.gz"
+    rm "photometryCache.tar.gz"
 fi;
 
 
